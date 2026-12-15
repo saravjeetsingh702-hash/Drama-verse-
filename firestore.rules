@@ -1,0 +1,267 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL PRIMITIVES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'saravjeetsingh702@gmail.com' &&
+         request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- ENTITY VALIDATION BLUEPRINTS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.membershipTier in ['FREE', 'PREMIUM'] &&
+             (!('photoUrl' in data) || data.photoUrl == null || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('preferredSubtitleLang' in data) || data.preferredSubtitleLang == null || data.preferredSubtitleLang in ['off', 'en', 'ko', 'zh', 'ja']);
+    }
+
+    function isValidLibraryEntry(data) {
+      return data.dramaId is string && data.dramaId.size() >= 1 && data.dramaId.size() <= 128 &&
+             data.inWatchlist is bool &&
+             data.favorite is bool &&
+             (!('lastSeasonNumber' in data) || (data.lastSeasonNumber is int && data.lastSeasonNumber >= 1 && data.lastSeasonNumber <= 30)) &&
+             data.lastEpisodeNumber is int && data.lastEpisodeNumber >= 1 && data.lastEpisodeNumber <= 500 &&
+             data.lastPositionMs is int && data.lastPositionMs >= 0 && data.lastPositionMs <= 36000000;
+    }
+
+    function isValidDrama(data) {
+      return data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             (!('nativeTitle' in data) || data.nativeTitle == null || (data.nativeTitle is string && data.nativeTitle.size() <= 120)) &&
+             data.category in ['KOREAN', 'CHINESE', 'JAPANESE'] &&
+             data.genres is list && data.genres.size() >= 1 && data.genres.size() <= 5 && data.genres[0] is string &&
+             data.releaseYear is int && data.releaseYear >= 1950 && data.releaseYear <= 2100 &&
+             (!('totalSeasons' in data) || (data.totalSeasons is int && data.totalSeasons >= 1 && data.totalSeasons <= 30)) &&
+             data.rating is number && data.rating >= 0.0 && data.rating <= 10.0 &&
+             data.synopsis is string && data.synopsis.size() >= 10 && data.synopsis.size() <= 1200 &&
+             data.cast is string && data.cast.size() >= 2 && data.cast.size() <= 300 &&
+             data.posterKey is string && data.posterKey.size() >= 1 && data.posterKey.size() <= 500 &&
+             (!('bannerKey' in data) || data.bannerKey == null || (data.bannerKey is string && data.bannerKey.size() <= 500)) &&
+             data.featured is bool &&
+             data.premiumOnly is bool &&
+             data.rightsHolder is string && data.rightsHolder.size() >= 2 && data.rightsHolder.size() <= 150 &&
+             data.rightsVerified is bool &&
+             data.published is bool &&
+             (!data.published || data.rightsVerified == true) &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidEpisode(data) {
+      return data.dramaId is string && data.dramaId.size() >= 1 && data.dramaId.size() <= 128 &&
+             (!('seasonNumber' in data) || (data.seasonNumber is int && data.seasonNumber >= 1 && data.seasonNumber <= 30)) &&
+             data.episodeNumber is int && data.episodeNumber >= 1 && data.episodeNumber <= 500 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.synopsis is string && data.synopsis.size() >= 5 && data.synopsis.size() <= 600 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 300 &&
+             data.videoUrl is string && data.videoUrl.size() >= 10 && data.videoUrl.size() <= 500 && data.videoUrl.matches('^https://.*') &&
+             (!('subtitleUrl' in data) || data.subtitleUrl == null || (data.subtitleUrl is string && data.subtitleUrl.size() <= 500)) &&
+             data.thumbnailKey is string && data.thumbnailKey.size() >= 1 && data.thumbnailKey.size() <= 500 &&
+             data.premiumOnly is bool &&
+             data.rightsHolder is string && data.rightsHolder.size() >= 2 && data.rightsHolder.size() <= 150 &&
+             data.rightsVerified is bool &&
+             data.published is bool &&
+             (!data.published || data.rightsVerified == true) &&
+             data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128;
+    }
+
+    function isValidCatalogMeta(data) {
+      return data.seeded is bool &&
+             data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128;
+    }
+
+    // --- USERS COLLECTION ---
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().membershipTier == 'FREE' &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'membershipTier', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'photoUrl', 'membershipTier', 'preferredSubtitleLang', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'membershipTier', 'preferredSubtitleLang', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      // --- USER LIBRARY SUBCOLLECTION (Watchlist, Favourites, Resume Progress) ---
+      match /library/{dramaId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(dramaId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(dramaId) &&
+                         isOwner(userId) &&
+                         incoming().dramaId == dramaId &&
+                         incoming().keys().hasAll(['dramaId', 'inWatchlist', 'favorite', 'lastEpisodeNumber', 'lastPositionMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dramaId', 'inWatchlist', 'favorite', 'lastSeasonNumber', 'lastEpisodeNumber', 'lastPositionMs', 'createdAt', 'updatedAt']) &&
+                         isValidLibraryEntry(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(dramaId) &&
+                         isValidLibraryEntry(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().dramaId == existing().dramaId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['inWatchlist', 'favorite', 'lastSeasonNumber', 'lastEpisodeNumber', 'lastPositionMs', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(dramaId) && isOwner(userId);
+      }
+    }
+
+    // --- DRAMAS CATALOG COLLECTION ---
+    match /dramas/{dramaId} {
+      allow get: if isSignedIn() && isValidId(dramaId) && (
+        (resource.data.published == true && resource.data.rightsVerified == true) ||
+        isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        (resource.data.published == true && resource.data.rightsVerified == true) ||
+        isAdmin()
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidId(dramaId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'category', 'genres', 'releaseYear', 'rating', 'synopsis', 'cast', 'posterKey', 'featured', 'premiumOnly', 'rightsHolder', 'rightsVerified', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'nativeTitle', 'category', 'genres', 'releaseYear', 'totalSeasons', 'rating', 'synopsis', 'cast', 'posterKey', 'bannerKey', 'featured', 'premiumOnly', 'rightsHolder', 'rightsVerified', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                       isValidDrama(incoming()) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(dramaId) &&
+                       isValidDrama(incoming()) &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'nativeTitle', 'category', 'genres', 'releaseYear', 'totalSeasons', 'rating', 'synopsis', 'cast', 'posterKey', 'bannerKey', 'featured', 'premiumOnly', 'rightsHolder', 'rightsVerified', 'published', 'updatedAt']) &&
+                       isAdmin();
+
+      allow delete: if isSignedIn() && isValidId(dramaId) && isAdmin();
+
+      // --- EPISODES SUBCOLLECTION ---
+      match /episodes/{episodeId} {
+        allow get: if isSignedIn() && isValidId(dramaId) && isValidId(episodeId) && (
+          (resource.data.published == true && resource.data.rightsVerified == true) ||
+          isAdmin()
+        );
+        allow list: if isSignedIn() && isValidId(dramaId) && (
+          (resource.data.published == true && resource.data.rightsVerified == true) ||
+          isAdmin()
+        );
+
+        allow create: if isSignedIn() &&
+                         isValidId(dramaId) &&
+                         isValidId(episodeId) &&
+                         incoming().dramaId == dramaId &&
+                         incoming().createdBy == request.auth.uid &&
+                         incoming().keys().hasAll(['dramaId', 'episodeNumber', 'title', 'synopsis', 'durationMinutes', 'videoUrl', 'thumbnailKey', 'premiumOnly', 'rightsHolder', 'rightsVerified', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['dramaId', 'seasonNumber', 'episodeNumber', 'title', 'synopsis', 'durationMinutes', 'videoUrl', 'subtitleUrl', 'thumbnailKey', 'premiumOnly', 'rightsHolder', 'rightsVerified', 'published', 'createdBy', 'createdAt', 'updatedAt']) &&
+                         isValidEpisode(incoming()) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isAdmin() &&
+                         exists(/databases/$(database)/documents/dramas/$(dramaId));
+
+        allow update: if isSignedIn() &&
+                         isValidId(dramaId) &&
+                         isValidId(episodeId) &&
+                         isValidEpisode(incoming()) &&
+                         incoming().dramaId == existing().dramaId &&
+                         incoming().createdBy == existing().createdBy &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['seasonNumber', 'episodeNumber', 'title', 'synopsis', 'durationMinutes', 'videoUrl', 'subtitleUrl', 'thumbnailKey', 'premiumOnly', 'rightsHolder', 'rightsVerified', 'published', 'updatedAt']) &&
+                         isAdmin();
+
+        allow delete: if isSignedIn() && isValidId(dramaId) && isValidId(episodeId) && isAdmin();
+      }
+    }
+
+    // --- CATALOG METADATA (tracks one-time cloud seeding so admin deletions persist) ---
+    match /catalog_meta/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(docId) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().keys().hasAll(['seeded', 'updatedBy', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['seeded', 'updatedBy', 'updatedAt']) &&
+                       isValidCatalogMeta(incoming()) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isAdmin();
+
+      allow update: if isSignedIn() &&
+                       isValidId(docId) &&
+                       isValidCatalogMeta(incoming()) &&
+                       incoming().updatedBy == request.auth.uid &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedBy', 'updatedAt']) &&
+                       isAdmin();
+
+      allow delete: if false;
+    }
+
+    // --- ADMINS REGISTRY (Read-only self check; managed out-of-band) ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

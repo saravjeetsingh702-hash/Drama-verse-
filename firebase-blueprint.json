@@ -1,0 +1,306 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated DramaVerse user profile including Free or Premium membership tier and subtitle preferences.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase Auth UID matching the document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the Profile tab."
+        },
+        "photoUrl": {
+          "type": "string",
+          "description": "Optional profile avatar URL from Google account."
+        },
+        "membershipTier": {
+          "type": "string",
+          "enum": ["FREE", "PREMIUM"],
+          "description": "User subscription plan controlling access to Premium VIP episodes."
+        },
+        "preferredSubtitleLang": {
+          "type": "string",
+          "enum": ["off", "en", "ko", "zh", "ja"],
+          "description": "Preferred default subtitle language in the video player."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "displayName", "membershipTier", "createdAt", "updatedAt"]
+    },
+    "UserLibraryEntry": {
+      "title": "UserLibraryEntry",
+      "description": "Per-user Watchlist, Favourite flag, and season/episode resume progress for a drama.",
+      "type": "object",
+      "properties": {
+        "dramaId": {
+          "type": "string",
+          "description": "Drama identifier matching the document ID."
+        },
+        "inWatchlist": {
+          "type": "boolean",
+          "description": "Whether the drama is saved in the user's Watchlist."
+        },
+        "favorite": {
+          "type": "boolean",
+          "description": "Whether the drama is marked as a Favourite."
+        },
+        "lastSeasonNumber": {
+          "type": "integer",
+          "description": "Most recently watched season number."
+        },
+        "lastEpisodeNumber": {
+          "type": "integer",
+          "description": "Most recently watched episode number."
+        },
+        "lastPositionMs": {
+          "type": "integer",
+          "description": "Last playback timestamp in milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["dramaId", "inWatchlist", "favorite", "lastEpisodeNumber", "lastPositionMs", "createdAt", "updatedAt"]
+    },
+    "Drama": {
+      "title": "Drama",
+      "description": "Owner-authorized Korean, Chinese, or Japanese drama series with season count published via Admin Studio.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "English display title of the drama."
+        },
+        "nativeTitle": {
+          "type": "string",
+          "description": "Optional Korean, Chinese, or Japanese original title."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["KOREAN", "CHINESE", "JAPANESE"],
+          "description": "Regional drama category."
+        },
+        "genres": {
+          "type": "array",
+          "description": "Bounded list of 1 to 5 genre tags."
+        },
+        "releaseYear": {
+          "type": "integer",
+          "description": "Year of release."
+        },
+        "totalSeasons": {
+          "type": "integer",
+          "description": "Total number of seasons available for the series (1 to 30)."
+        },
+        "rating": {
+          "type": "number",
+          "description": "Editorial rating from 0.0 to 10.0."
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "Full plot synopsis."
+        },
+        "cast": {
+          "type": "string",
+          "description": "Comma-separated lead cast list."
+        },
+        "posterKey": {
+          "type": "string",
+          "description": "Built-in poster preset key or HTTPS URL."
+        },
+        "bannerKey": {
+          "type": "string",
+          "description": "Optional widescreen banner preset key or HTTPS URL."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the drama appears in the Home hero spotlight."
+        },
+        "premiumOnly": {
+          "type": "boolean",
+          "description": "Whether the series is tagged as a Premium VIP exclusive."
+        },
+        "rightsHolder": {
+          "type": "string",
+          "description": "Verified rights holder or open license attribution."
+        },
+        "rightsVerified": {
+          "type": "boolean",
+          "description": "Must be true to publish; enforces distribution rights compliance."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Controls visibility to signed-in viewers."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who created the record."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["title", "category", "genres", "releaseYear", "rating", "synopsis", "cast", "posterKey", "featured", "premiumOnly", "rightsHolder", "rightsVerified", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Episode": {
+      "title": "Episode",
+      "description": "Individual streamable episode belonging to a drama season with verified distribution rights.",
+      "type": "object",
+      "properties": {
+        "dramaId": {
+          "type": "string",
+          "description": "Parent drama document ID."
+        },
+        "seasonNumber": {
+          "type": "integer",
+          "description": "Season number this episode belongs to (1 to 30)."
+        },
+        "episodeNumber": {
+          "type": "integer",
+          "description": "Sequential episode index within the season."
+        },
+        "title": {
+          "type": "string",
+          "description": "Episode title."
+        },
+        "synopsis": {
+          "type": "string",
+          "description": "Short episode description."
+        },
+        "durationMinutes": {
+          "type": "integer",
+          "description": "Runtime in minutes."
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "HTTPS stream URL owned or licensed for distribution."
+        },
+        "subtitleUrl": {
+          "type": "string",
+          "description": "Optional external HTTPS WebVTT subtitle URL."
+        },
+        "thumbnailKey": {
+          "type": "string",
+          "description": "Poster/thumbnail preset key or HTTPS URL."
+        },
+        "premiumOnly": {
+          "type": "boolean",
+          "description": "Whether Premium membership is required to stream this episode."
+        },
+        "rightsHolder": {
+          "type": "string",
+          "description": "Verified rights holder or open license attribution."
+        },
+        "rightsVerified": {
+          "type": "boolean",
+          "description": "Must be true when published."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Denormalized publish state for flat list authorization."
+        },
+        "createdBy": {
+          "type": "string",
+          "description": "Admin UID who created the episode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["dramaId", "episodeNumber", "title", "synopsis", "durationMinutes", "videoUrl", "thumbnailKey", "premiumOnly", "rightsHolder", "rightsVerified", "published", "createdBy", "createdAt", "updatedAt"]
+    },
+    "CatalogMeta": {
+      "title": "CatalogMeta",
+      "description": "Tracks whether the owner admin has initialized the cloud catalog so deletions persist permanently.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "True once the initial licensed sample catalog has been published to Firestore."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "Admin UID who last updated catalog state."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written with FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["seeded", "updatedBy", "updatedAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Trusted administrator marker document managed out-of-band.",
+      "type": "object",
+      "properties": {
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when admin role was granted."
+        }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile and Free/Premium membership state."
+    },
+    "/users/{userId}/library/{dramaId}": {
+      "schema": { "$ref": "#/entities/UserLibraryEntry" },
+      "description": "User-isolated Watchlist, Favourites, and season/episode watch progress entries."
+    },
+    "/dramas/{dramaId}": {
+      "schema": { "$ref": "#/entities/Drama" },
+      "description": "Published and rights-verified drama series catalog with seasons managed by administrators."
+    },
+    "/dramas/{dramaId}/episodes/{episodeId}": {
+      "schema": { "$ref": "#/entities/Episode" },
+      "description": "Streamable season episodes under each drama with denormalized rightsVerified and published status."
+    },
+    "/catalog_meta/{docId}": {
+      "schema": { "$ref": "#/entities/CatalogMeta" },
+      "description": "Cloud catalog initialization metadata controlled by administrators."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Trusted admin UID registry."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "DramaVerse",
+  "description": "Cinematic OTT streaming app for Korean, Chinese, and Japanese dramas with subtitles, watchlist, memberships, and an admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
