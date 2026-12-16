@@ -38,7 +38,8 @@ jobs:
         run: |
           PROJECT_DIR=$(dirname "$(find project_src -name "settings.gradle.kts" | head -n 1)")
           echo "Building in: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
+          cd "$PROJECT_DIR" 
+          sed -i '/signingConfig.*signingConfigs\.getByName/d' app/build.gradle.kts
           gradle assembleDebug --stacktrace
 
       - name: Upload DRAMAVERSE APK
