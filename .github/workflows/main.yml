@@ -18,6 +18,11 @@ jobs:
       - name: Checkout DRAMAVERSE
         uses: actions/checkout@v4
 
+      - name: Unzip project
+        run: |
+          mkdir -p project_src
+          unzip -o "dramaverse (2).zip" -d project_src
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -30,7 +35,11 @@ jobs:
           gradle-version: '8.7'
 
       - name: Build Debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          PROJECT_DIR=$(dirname "$(find project_src -name "settings.gradle.kts" | head -n 1)")
+          echo "Building in: $PROJECT_DIR"
+          cd "$PROJECT_DIR"
+          gradle assembleDebug --stacktrace
 
       - name: Upload DRAMAVERSE APK
         uses: actions/upload-artifact@v4
