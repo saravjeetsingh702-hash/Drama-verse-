@@ -38,7 +38,20 @@ jobs:
         run: |
           PROJECT_DIR=$(dirname "$(find project_src -name "settings.gradle.kts" | head -n 1)")
           echo "Building in: $PROJECT_DIR"
-          cd "$PROJECT_DIR" 
+          cd "$PROJECT_DIR"
+          mkdir -p ~/.android
+          if [ -f "$GITHUB_WORKSPACE/debug.keystore" ]; then
+            cp "$GITHUB_WORKSPACE/debug.keystore" ~/.android/debug.keystore
+          else
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          cp ~/.android/debug.keystore "$GITHUB_WORKSPACE/debug.keystore"
+          if [ -f "$GITHUB_WORKSPACE/google-services.json" ]; then
+            cp "$GITHUB_WORKSPACE/google-services.json" app/google-services.json
+          fi
+          echo "=========================================="
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android | grep "SHA1:"
+          echo "=========================================="
           sed -i '/signingConfig.*signingConfigs\.getByName/d' app/build.gradle.kts
           gradle assembleDebug --stacktrace
 
@@ -46,6 +59,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: DRAMAVERSE-APK
-          path: '**/build/outputs/apk/**/*.apk'
+          path: |
+            **/build/outputs/apk/**/*.apk
+            debug.keystore
           if-no-files-found: error
           retention-days: 7
