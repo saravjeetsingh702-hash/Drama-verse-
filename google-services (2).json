@@ -1,0 +1,63 @@
+{
+  "project_info": {
+    "project_number": "1068484078509",
+    "project_id": "gen-lang-client-0579497059",
+    "storage_bucket": "gen-lang-client-0579497059.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1068484078509:android:4d8f699ccba8831760cf24",
+        "android_client_info": {
+          "package_name": "com.aistudio.dramaverse.vktqzm"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1068484078509-88pu1fffpoae415bc32q4n9uhd2dmj2n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.dramaverse.vktqzm",
+            "certificate_hash": "8ad0895dc6bf0634c02edba869b898085d05fc70"
+          }
+        },
+        {
+          "client_id": "1068484078509-mi9va5f1qdun30fi0j70bd3vnb6a0dem.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.dramaverse.vktqzm",
+            "certificate_hash": "dc112d79887f402ebcc61f9db878c1bd17e802e5"
+          }
+        },
+        {
+          "client_id": "1068484078509-vt0hfq8t6mu0ia8kvj4nccotj44smi4j.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.dramaverse.vktqzm",
+            "certificate_hash": "59275501f7c973a7dde00805248288f7090167f5"
+          }
+        },
+        {
+          "client_id": "1068484078509-o0smlksj9oa8au158qd3hq1l20k20gfc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDl3A6UfAO1c_Jltc4UIVVQ48T0QP9i7qM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1068484078509-o0smlksj9oa8au158qd3hq1l20k20gfc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
